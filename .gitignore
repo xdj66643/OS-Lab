@@ -1,3 +1,8 @@
 target/
 **/*.bin
 os/src/link_app.S
+.DS_Store
+*/.DS_Store
+target/
+os/target/
+user/target/

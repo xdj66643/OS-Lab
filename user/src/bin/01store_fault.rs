@@ -4,7 +4,7 @@
 #[macro_use]
 extern crate user_lib;
 
-#[unsafe(no_mangle)] // 💡 适配 2026 版编译器
+#[unsafe(no_mangle)]
 fn main() -> i32 {
     println!("Into Test store_fault, we will insert an invalid store operation...");
     println!("Kernel should kill this application!");

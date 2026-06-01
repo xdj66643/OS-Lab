@@ -1,20 +1,22 @@
 #![no_std]
 #![no_main]
 
+use core::arch::global_asm;
+
 #[macro_use]
 mod console;
 mod lang_items;
 mod sbi;
 mod syscall;
 mod trap;
-mod batch;
+mod loader;
+mod config;
+mod task;
 
-use core::arch::global_asm;
 global_asm!(include_str!("entry.asm"));
-global_asm!(include_str!("link_app.S")); // 💡 把那 3 个应用程序加载进来的汇编文件
+global_asm!(include_str!("link_app.S"));
 
 fn clear_bss() {
-    // 💡 适配 2026 编译器
     unsafe extern "C" {
         fn sbss();
         fn ebss();
@@ -24,17 +26,12 @@ fn clear_bss() {
     (sbss_ptr..ebss_ptr).for_each(|a| unsafe { (a as *mut u8).write_volatile(0) });
 }
 
-#[unsafe(no_mangle)] // 💡 适配 2026 编译器
+#[unsafe(no_mangle)]
 pub fn rust_main() -> ! {
     clear_bss();
-    println!("[Kernel] Hello, world!");
-    
-    // 初始化异常捕获机制，把 __alltraps 的地址告诉 CPU
+    println!("[kernel] Hello, world!");
     trap::init();
-    
-    // 初始化批处理系统，识别挂载进来的 3 个应用程序
-    batch::init();
-    
-    // 开始运行第一个应用程序！
-    batch::run_next_app();
+    loader::load_apps();
+    task::run_first_task();
+    panic!("Unreachable in rust_main!");
 }
