@@ -6,3 +6,4 @@ os/src/link_app.S
 target/
 os/target/
 user/target/
+user_new/

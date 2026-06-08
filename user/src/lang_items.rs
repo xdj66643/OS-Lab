@@ -1,12 +1,18 @@
-use core::panic::PanicInfo;
+use super::{SignalFlags, getpid, kill};
 
 #[panic_handler]
-fn panic_handler(panic_info: &PanicInfo) -> ! {
-    let msg = panic_info.message().as_str().unwrap_or("(no message)");
+fn panic_handler(panic_info: &core::panic::PanicInfo) -> ! {
+    let err = panic_info.message();
     if let Some(location) = panic_info.location() {
-        println!("Panicked at {}:{}, {}", location.file(), location.line(), msg);
+        println!(
+            "Panicked at {}:{}, {}",
+            location.file(),
+            location.line(),
+            err
+        );
     } else {
-        println!("Panicked: {}", msg);
+        println!("Panicked: {}", err);
     }
-    loop {}
+    kill(getpid() as usize, SignalFlags::SIGABRT.bits());
+    unreachable!()
 }
