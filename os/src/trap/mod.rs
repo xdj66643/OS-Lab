@@ -37,20 +37,39 @@ fn set_user_trap_entry() {
 #[no_mangle]
 pub fn trap_handler() -> ! {
     set_kernel_trap_entry();
-    let cx = current_trap_cx();
+    let _cx = current_trap_cx();
     let scause = scause::read();
     let stval = stval::read();
     match scause.cause() {
         scause::Trap::Exception(scause::Exception::UserEnvCall) => {
+            // jump to next instruction anyway
+            let mut cx = current_trap_cx();
             cx.sepc += 4;
-            cx.x[10] = syscall(cx.x[17], [cx.x[10], cx.x[11], cx.x[12]]) as usize;
+            // get system call return value
+            let result = syscall(cx.x[17], [cx.x[10], cx.x[11], cx.x[12]]);
+            // cx is changed during sys_exec, so we have to call it again
+            cx = current_trap_cx();
+            cx.x[10] = result as usize;
         }
-        scause::Trap::Exception(e) => {
+        scause::Trap::Exception(scause::Exception::StoreFault) |
+        scause::Trap::Exception(scause::Exception::StorePageFault) |
+        scause::Trap::Exception(scause::Exception::InstructionFault) |
+        scause::Trap::Exception(scause::Exception::InstructionPageFault) |
+        scause::Trap::Exception(scause::Exception::LoadFault) |
+        scause::Trap::Exception(scause::Exception::LoadPageFault) => {
             println!(
-                "[kernel] Exception {:?}: sepc={:#x}, stval={:#x}, scause={:#x}",
-                e, cx.sepc, stval, scause.bits()
+                "[kernel] {:?} in application, bad addr = {:#x}, bad instruction = {:#x}, core dumped.",
+                scause.cause(),
+                stval,
+                current_trap_cx().sepc,
             );
-            exit_current_and_run_next();
+            // page fault exit code
+            exit_current_and_run_next(-2);
+        }
+        scause::Trap::Exception(scause::Exception::IllegalInstruction) => {
+            println!("[kernel] IllegalInstruction in application, core dumped.");
+            // illegal instruction exit code
+            exit_current_and_run_next(-3);
         }
         scause::Trap::Interrupt(scause::Interrupt::SupervisorTimer) => {
             set_next_trigger();

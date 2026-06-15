@@ -7,7 +7,7 @@ DISASM_TMP := target/$(TARGET)/$(MODE)/asm
 
 # BOARD
 SBI ?= rustsbi
-BOOTLOADER := ../bootloader/opensbi.bin
+BOOTLOADER := ../bootloader/rustsbi.bin
 
 # KERNEL ENTRY
 KERNEL_ENTRY_PA := 0x80200000
